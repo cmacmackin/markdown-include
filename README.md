@@ -78,9 +78,9 @@ The following settings can be specified when initialising the plugin.
 - __base_path__: Default location from which to evaluate relative
   paths for the include statement. (Default: the run-directory.)
 - __encoding__: Encoding of the files used by the include statement. (Default: utf-8.)
-- __inheritHeadingDepth__ : If true, increases headings on include
-  file by amount of previous heading. Combiens with headingOffset
-  option, below. (Default: False.)
+- With __inheritHeadingDepth__ enabled, the extension increases headings in
+  each included file by the depth of the previous heading in the including
+  file. This combines with `headingOffset`. (Default: False.)
 - __headingOffset__: Increases heading depth by a specific ammount, in
   addition to the inheritHeadingDepth Option. (Default: 0)
 - __throwException__: When true, if the extension is unable to find an

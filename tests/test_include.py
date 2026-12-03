@@ -120,6 +120,53 @@ def test_headers_inherit_heading_depth(markdown_include_inherit_heading_depth):
     )
 
 
+def test_sibling_includes_inherit_heading_depth(markdown_include_inherit_heading_depth):
+    source = "# Section\n\n{!header.md!}\n\n{!header.md!}\n\n{!header.md!}"
+    html = markdown.markdown(
+        source, extensions=[markdown_include_inherit_heading_depth]
+    )
+    headings = [line for line in html.splitlines() if line.startswith("<h")]
+
+    assert headings == [
+        "<h1>Section</h1>",
+        "<h2>This heading will be one level deeper from the previous heading</h2>",
+        "<h2>This heading will be one level deeper from the previous heading</h2>",
+        "<h2>This heading will be one level deeper from the previous heading</h2>",
+    ]
+
+
+def test_nested_includes_inherit_heading_depth(tmp_path):
+    (tmp_path / "section.md").write_text(
+        "# Section\n\n{!detail.md!}\n", encoding="utf-8"
+    )
+    (tmp_path / "detail.md").write_text("# Detail\n", encoding="utf-8")
+    (tmp_path / "sibling.md").write_text("# Sibling\n", encoding="utf-8")
+    extension = MarkdownInclude({"base_path": tmp_path, "inheritHeadingDepth": True})
+    source = (
+        "# Page\n\n{!section.md!}\n\n{!sibling.md!}\n\n## Appendix\n\n{!sibling.md!}"
+    )
+
+    assert markdown.markdown(source, extensions=[extension]) == dedent(
+        """\
+        <h1>Page</h1>
+        <h2>Section</h2>
+        <h3>Detail</h3>
+        <h2>Sibling</h2>
+        <h2>Appendix</h2>
+        <h3>Sibling</h3>"""
+    )
+
+
+def test_missing_include_preserves_paragraph_break(tmp_path, capsys):
+    extension = MarkdownInclude({"base_path": tmp_path})
+    source = "First paragraph\n{!missing.md!}\nSecond paragraph"
+
+    assert markdown.markdown(source, extensions=[extension]) == (
+        "<p>First paragraph</p>\n<p>Second paragraph</p>"
+    )
+    assert "Ignoring include statement." in capsys.readouterr().out
+
+
 def test_processor_lines():
     processor = IncludePreprocessor(
         None,

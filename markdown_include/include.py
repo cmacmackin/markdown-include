@@ -46,9 +46,9 @@ class MarkdownInclude(Extension):
             ],
             "inheritHeadingDepth": [
                 False,
-                "Increases headings on included "
-                "file by amount of previous heading (combines with "
-                "headingOffset option).",
+                "Increases headings in included files by the depth of "
+                "the previous heading in the including file (combines "
+                "with the headingOffset option).",
             ],
             "headingOffset": [
                 0,
@@ -92,12 +92,14 @@ class IncludePreprocessor(Preprocessor):
         self.throwException = config["throwException"]
 
     def run(self, lines):
-        done = False
-        bonusHeading = ""
-        while not done:
-            for loc, line in enumerate(lines):
-                m = INC_SYNTAX.search(line)
-
+        expanded_lines = []
+        previous_heading = ""
+        for line in lines:
+            heading = HEADING_SYNTAX.match(line)
+            m = INC_SYNTAX.search(line)
+            if m is None:
+                expanded_lines.append(line)
+            else:
                 while m:
                     filename = m.group(1)
                     filename = os.path.expanduser(filename)
@@ -115,7 +117,7 @@ class IncludePreprocessor(Preprocessor):
                                 "Warning: could not find file {}. Ignoring "
                                 "include statement. Error: {}".format(filename, e)
                             )
-                            lines[loc] = INC_SYNTAX.sub("", line)
+                            expanded_lines.append(INC_SYNTAX.sub("", line))
                             break
                         else:
                             raise e
@@ -167,26 +169,20 @@ class IncludePreprocessor(Preprocessor):
                         # Strip the newline, and optionally increase header depth
                         if HEADING_SYNTAX.search(text[i]):
                             if self.inheritHeadingDepth:
-                                text[i] = bonusHeading + text[i]
+                                text[i] = previous_heading + text[i]
                             if self.headingOffset:
                                 text[i] = "#" * self.headingOffset + text[i]
 
                         text[i] = text[i].rstrip("\r\n")
                     text_to_insert = "\r\n".join(text)
                     line = line[: m.start()] + text_to_insert.strip() + line[m.end() :]
-                    del lines[loc]
-                    lines[loc:loc] = line.splitlines()
                     m = INC_SYNTAX.search(line)
-
                 else:
-                    h = HEADING_SYNTAX.search(line)
-                    if h:
-                        headingDepth = len(h.group(0))
-                        bonusHeading = "#" * headingDepth
+                    expanded_lines.extend(line.splitlines())
 
-            else:
-                done = True
-        return lines
+            if heading:
+                previous_heading = heading.group(0)
+        return expanded_lines
 
 
 def makeExtension(*args, **kwargs):
